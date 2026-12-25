@@ -60,7 +60,7 @@ li strong{overflow-wrap:anywhere}li span{color:var(--mut);font-size:14px;text-al
   <div class="row"><input id="nt" autocomplete="off" autocapitalize="characters" placeholder="Ví dụ: MÃ HÀNG x1"><button id="ntok" class="go">Lưu, quét tiếp</button></div>
 </section>
 <div class="pad">
-  <div class="row"><button id="undo" disabled>Xóa mã vừa quét</button><div id="tools" hidden><button id="zoom" hidden>Phóng 2x</button><button id="torch" hidden>Đèn</button></div></div>
+  <div class="row"><button id="undo" disabled>Xóa mã vừa quét</button><button id="snd">Thử tiếng</button><div id="tools" hidden><button id="zoom" hidden>Phóng 2x</button><button id="torch" hidden>Đèn</button></div></div>
   <h2><label for="man">Gõ mã tay</label></h2>
   <form id="f" class="row"><input id="man" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Mã vận đơn hoặc mã đơn"><button class="go">Ghi mã</button></form>
   <h2 id="tot">Hôm nay: 0 mã</h2>
@@ -87,10 +87,29 @@ if(LINK.test(h))S.link=h;
 S.rows=S.rows.slice(0,1500);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 
-// Tiếng bíp: một tiếng cao là đã ghi, hai tiếng trầm là trùng.
+// Tiếng báo: một tiếng cao là đã ghi, hai tiếng trầm là trùng hoặc lỗi. Mỗi tiếng gồm các đoạn [tần số, bắt đầu, dài] tính bằng giây.
+// iPhone gạt im lặng sẽ tắt tiếng Web Audio nhưng không tắt thẻ audio (WebKit 237322), nên phát bằng thẻ audio trước; bị chặn mới dùng Web Audio.
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+const TIENG={ok:[[1600,.03,.2]],low:[[440,.03,.18],[440,.3,.34]]},HZ=22050;
+const wav=P=>{
+  const n=Math.ceil((Math.max(...P.map(p=>p[1]+p[2]))+.05)*HZ),b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<4;i++)b[o+i]=t.charCodeAt(i)};
+  w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,HZ,true);d.setUint32(28,HZ,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
+  for(const [hz,at,len] of P)for(let i=0;i<len*HZ;i++)b[44+Math.floor(at*HZ)+i]=Math.floor(2*hz*i/HZ)%2?18:238;
+  let t='';for(const x of b)t+=String.fromCharCode(x);const a=new Audio('data:audio/wav;base64,'+btoa(t));a.preload='auto';return a;
+};
+const LOA=Object.fromEntries(Object.entries(TIENG).map(([k,P])=>[k,wav(P)]));
 let ac;
-const wake=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
-const tone=(hz,at,len)=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='square';o.frequency.value=hz;g.gain.value=.25;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)};
+const wake=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}};
+const loa=ok=>{$('snd').textContent=ok?'Thử tiếng':'Chạm để bật tiếng';$('snd').classList.toggle('go',!ok)};
+const keu=k=>{
+  const a=LOA[k];for(const x of Object.values(LOA))if(x!==a)x.pause();a.currentTime=0;
+  return a.play().then(()=>loa(true)).catch(e=>{
+    if(e.name==='AbortError')return; // vừa có tiếng khác chen vào
+    wake();if(ac?.state!=='running')return loa(false);
+    for(const [hz,at,len] of TIENG[k]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='square';o.frequency.value=hz;g.gain.value=.7;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+    loa(true);
+  });
+};
 const flash=c=>{$('flash').style.background=c;$('flash').animate([{opacity:.75},{opacity:0}],{duration:450})};
 const say=(cls,head,code,sub)=>{const L=$('last');L.className=cls;L.replaceChildren();const p=document.createElement('p');p.textContent=head;L.append(p);if(code){const b=document.createElement('b');b.textContent=code;L.append(b)}if(sub){const s=document.createElement('span');s.textContent=sub;L.append(s)}};
 
@@ -106,14 +125,14 @@ function draw(){
 let paused=false;
 const ST={wait:', chờ gửi',dup:', đã có từ trước',block:', chưa đổi được',bad:', bị từ chối'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const low=()=>{tone(220,0,.16);tone(220,.24,.22);flash('#e5231f')};
+const low=()=>{keu('low');flash('#e5231f')};
 function add(code){
   const i=S.rows.findIndex(r=>r.code===code),old=S.rows[i];
   if(old&&old.mode===S.mode){low();say('bad','Mã trùng, không ghi thêm',code,`Đã quét ${old.day===today()?'lúc':'ngày '+new Date(old.at).toLocaleDateString('vi-VN')+' lúc'} ${hm(old.at)}, ${MODES[old.mode]}`);return}
   if(old)S.rows.splice(i,1);
   const r={id:uid(),code,mode:S.mode,at:Date.now(),day:today(),note:'',st:'wait',tu:old?old.mode:''};
   S.rows.unshift(r);S.q.push({id:r.id,act:'add',code,mode:r.mode,at:r.at});save();draw();
-  tone(1500,0,.12);flash('#19c463');say('ok',old?`Đã đổi sang: ${MODES[S.mode]}`:`Đã quét: ${MODES[S.mode]}`,code);
+  keu('ok');flash('#19c463');say('ok',old?`Đã đổi sang: ${MODES[S.mode]}`:`Đã quét: ${MODES[S.mode]}`,code);
   if(S.mode==='part'){paused=true;$('note').hidden=false;$('nt').value='';$('last').className='ask'}
   send();
 }
@@ -151,11 +170,12 @@ function done(o,x){
   if(r.st==='ok')return;
   low();say('bad',r.st==='dup'?'Mã này đã có trên trang tính':'Trang tính chưa nhận mã này',r.code,r.st==='dup'?`Cột ${x.col}${x.at?', quét ngày '+new Date(x.at).toLocaleDateString('vi-VN'):''}`:x.msg);
 }
-addEventListener('online',()=>{tries=0;send()});addEventListener('pointerdown',()=>wake());
+addEventListener('online',()=>{tries=0;send()});addEventListener('click',wake);
 
 for(const [k,n] of Object.entries(MODES)){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>{wake();endNote();S.mode=k;save();draw()};$('modes').append(b)}
 $('ntok').onclick=endNote;$('nt').onkeydown=e=>{if(e.key==='Enter')endNote()};
 $('undo').onclick=undo;
+$('snd').onclick=()=>{wake();keu('ok');setTimeout(()=>keu('low'),900)};
 $('f').onsubmit=e=>{e.preventDefault();wake();endNote();const c=clean($('man').value);if(!c)return;add(c);$('man').value='';$('man').blur()};
 
 // Đọc mã vạch

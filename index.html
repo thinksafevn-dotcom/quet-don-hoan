@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Quét đơn hoàn</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quét đơn hoàn">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15181a);--ink:light-dark(#14181a,#f3f5f5);--mut:light-dark(#566065,#a9b3b7);--line:light-dark(#d9dfe1,#343b3f);--m:#0b7a3b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-mode=full]{--m:#0b7a3b}[data-mode=part]{--m:#a85400}[data-mode=dispute]{--m:#1d5fbf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:8px 14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
+header{background:var(--m);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 12px}
+h1{font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}h1 span{font-weight:400;font-size:14px}
+#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#modes button{min-height:58px;border:2px solid #ffffff80;color:#fff;padding:4px;line-height:1.2}
+#modes button[aria-pressed=true]{background:#fff;color:var(--m);border-color:#fff}
+#cam{position:relative;background:#000;width:100%;aspect-ratio:1;max-height:62svh;overflow:hidden;color:#fff}
+video{width:100%;height:100%;object-fit:cover;display:block}
+#aim{position:absolute;inset:0;margin:auto;height:90%;aspect-ratio:1;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px #0006;pointer-events:none}
+#flash{position:absolute;inset:0;opacity:0;pointer-events:none}
+#start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:20px;text-align:center;background:#111517}
+#start button{background:#fff;color:#111;font-size:19px;min-height:60px;padding:10px 28px;border:0}
+#start p{margin:0;max-width:34ch}
+.row>#tools{display:flex;gap:8px;flex:0 1 auto}
+#last{padding:14px 16px;border-bottom:1px solid var(--line);min-height:104px}
+#last b{display:block;font-size:clamp(21px,6.6vw,30px);line-height:1.15;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#last p{margin:0 0 2px;font-weight:600}#last.ok p{color:light-dark(#0b7a3b,#5fd08f)}#last.bad{background:#c4201d;color:#fff}#last.ask{background:light-dark(#fff1d6,#4a3208)}
+.pad{padding:12px 16px}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}.row input{flex:1 1 180px}
+#note{border-bottom:1px solid var(--line)}label{display:block;font-weight:600;margin-bottom:6px}
+.go{background:var(--m);color:#fff;border-color:var(--m)}
+h2{font-size:17px;margin:14px 0 4px}ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+li strong{overflow-wrap:anywhere}li span{color:var(--mut);font-size:14px;text-align:right;flex:none;max-width:45%}
+.mut{color:var(--mut);font-size:14px;margin:6px 0}[hidden]{display:none!important}
+</style>
+</head>
+<body data-mode="full">
+<main>
+<header>
+  <h1>Quét đơn hoàn <span id="net" role="status"></span></h1>
+  <div id="modes" role="group" aria-label="Tình trạng hàng"></div>
+</header>
+<div id="cam">
+  <video id="v" playsinline muted autoplay></video>
+  <div id="aim" hidden></div><div id="flash"></div>
+  <div id="start"><button id="on">Bật camera</button><p id="msg">Bấm rồi chọn Cho phép. Đưa mã QR hoặc mã vạch vào ô vuông, quét xong đưa kiện tiếp theo vào luôn.</p></div>
+</div>
+<section id="last" aria-live="assertive"><p>Chưa quét mã nào</p><span class="mut" id="sub">Chọn tình trạng ở trên rồi quét.</span></section>
+<section id="note" class="pad" hidden>
+  <label for="nt">Số thực nhận</label>
+  <div class="row"><input id="nt" autocomplete="off" autocapitalize="characters" placeholder="Ví dụ: MÃ HÀNG x1"><button id="ntok" class="go">Lưu, quét tiếp</button></div>
+</section>
+<div class="pad">
+  <div class="row"><button id="undo" disabled>Xóa mã vừa quét</button><div id="tools" hidden><button id="zoom" hidden>Phóng 2x</button><button id="torch" hidden>Đèn</button></div></div>
+  <h2><label for="man">Gõ mã tay</label></h2>
+  <form id="f" class="row"><input id="man" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Mã vận đơn hoặc mã đơn"><button class="go">Ghi mã</button></form>
+  <h2 id="tot">Hôm nay: 0 mã</h2>
+  <p class="mut" id="sum"></p>
+  <ul id="list"></ul>
+</div>
+</main>
+<script src="zxing-reader.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='quet_don_hoan';
+const MODES={full:'Nhận đủ',part:'Thiếu, tráo',dispute:'Chờ khiếu nại'};
+// Dạng mã lấy từ các mã kho đã quét trên trang tính. Mã vận đơn đứng trước mã đơn, để một tem có cả hai chỉ ghi một mã.
+const SHIP=/^(SPXVN\w{10,14}|(SHOPEE)?VTPVN\d{8,16}|VNGH\d{8,14}|JNTMP\d{8,14}VNA|8[4-6]\d{10}|GR[A-Z0-9]{6})$/,ORDER=/^(5\d{17}|2\d{5}[0-9A-Z]{8})$/;
+const clean=t=>String(t||'').replace(/[\s\u200b-\u200f\ufeff]+/g,'').toUpperCase();
+const today=()=>new Date().toLocaleDateString('en-CA');
+const hm=t=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+let S={mode:'full',rows:[],q:[],link:'',cam:false};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.rows))S={...S,...x}}catch{}
+if(!MODES[S.mode])S.mode='full';
+// Link cài đặt: #<mã triển khai Apps Script>.<khóa>. Để nguyên trên địa chỉ, vì biểu tượng ngoài màn hình chính lưu cả đoạn này.
+const LINK=/^[\w-]{20,}\.[\w-]{16,}$/,h=location.hash.slice(1);
+if(LINK.test(h))S.link=h;
+S.rows=S.rows.slice(0,1500);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+// Tiếng bíp: một tiếng cao là đã ghi, hai tiếng trầm là trùng.
+let ac;
+const wake=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
+const tone=(hz,at,len)=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='square';o.frequency.value=hz;g.gain.value=.25;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)};
+const flash=c=>{$('flash').style.background=c;$('flash').animate([{opacity:.75},{opacity:0}],{duration:450})};
+const say=(cls,head,code,sub)=>{const L=$('last');L.className=cls;L.replaceChildren();const p=document.createElement('p');p.textContent=head;L.append(p);if(code){const b=document.createElement('b');b.textContent=code;L.append(b)}if(sub){const s=document.createElement('span');s.textContent=sub;L.append(s)}};
+
+function draw(){
+  document.body.dataset.mode=S.mode;
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.k===S.mode);
+  const R=S.rows.filter(r=>r.day===today());
+  $('tot').textContent=`Hôm nay: ${R.length} mã`;
+  $('sum').textContent=Object.entries(MODES).map(([k,n])=>`${n} ${R.filter(r=>r.mode===k).length}`).join(', ');
+  $('undo').disabled=!S.rows.length;net();
+  $('list').replaceChildren(...S.rows.slice(0,100).map(r=>{const li=document.createElement('li'),a=document.createElement('strong'),b=document.createElement('span');a.textContent=r.code;b.textContent=`${MODES[r.mode]}${r.note?', '+r.note:''}, ${hm(r.at)}${ST[r.st]||''}`;if(r.st==='block'||r.st==='bad')b.style.color='light-dark(#b3261e,#ff9a93)';li.append(a,b);return li}));
+}
+let paused=false;
+const ST={wait:', chờ gửi',dup:', đã có từ trước',block:', chưa đổi được',bad:', bị từ chối'};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const low=()=>{tone(220,0,.16);tone(220,.24,.22);flash('#e5231f')};
+function add(code){
+  const i=S.rows.findIndex(r=>r.code===code),old=S.rows[i];
+  if(old&&old.mode===S.mode){low();say('bad','Mã trùng, không ghi thêm',code,`Đã quét ${old.day===today()?'lúc':'ngày '+new Date(old.at).toLocaleDateString('vi-VN')+' lúc'} ${hm(old.at)}, ${MODES[old.mode]}`);return}
+  if(old)S.rows.splice(i,1);
+  const r={id:uid(),code,mode:S.mode,at:Date.now(),day:today(),note:'',st:'wait',tu:old?old.mode:''};
+  S.rows.unshift(r);S.q.push({id:r.id,act:'add',code,mode:r.mode,at:r.at});save();draw();
+  tone(1500,0,.12);flash('#19c463');say('ok',old?`Đã đổi sang: ${MODES[S.mode]}`:`Đã quét: ${MODES[S.mode]}`,code);
+  if(S.mode==='part'){paused=true;$('note').hidden=false;$('nt').value='';$('last').className='ask'}
+  send();
+}
+const endNote=()=>{const t=$('nt').value.trim(),r=S.rows[0];if(!$('note').hidden&&r&&t){r.note=t;S.q.push({id:uid(),act:'note',code:r.code,mode:r.mode,note:t,at:Date.now(),ref:r.id});save();draw();send()}$('note').hidden=true;if(paused)seenAt=performance.now();paused=false;if(document.activeElement===$('nt'))$('nt').blur()};
+function undo(){
+  $('note').hidden=true;paused=false;const r=S.rows.shift();if(!r)return;
+  const i=S.q.findIndex(o=>o.id===r.id&&!sending.has(o.id));
+  S.q=S.q.filter(o=>o.ref!==r.id||sending.has(o.id));
+  if(i>=0&&!r.tu)S.q=S.q.filter(o=>o.id!==r.id);                        // chưa gửi: bỏ luôn
+  else if(r.st==='wait'||r.st==='ok')S.q.push({id:uid(),act:r.tu?'add':'undo',code:r.code,mode:r.tu||r.mode,at:Date.now(),ref:r.id,back:1});
+  save();draw();say('','Đã xóa, có thể quét lại',r.code);seen='';send();
+}
+// Gửi về trang tính. Mã nằm trong hàng chờ trên máy tới khi trang tính trả lời, nên mất mạng không mất mã.
+let sending=new Set(),tries=0,timer=0,trouble='';
+const net=()=>{const e=$('net');e.textContent=!S.link?'Chưa nối trang tính':S.q.length?(trouble||'Đang gửi')+`, chờ ${S.q.length} mã`:'Đã gửi hết'};
+async function send(){
+  clearTimeout(timer);if(!S.link||sending.size||!S.q.length){net();return}
+  const ops=S.q.slice(0,10),[dep,k]=S.link.split('.');sending=new Set(ops.map(o=>o.id));net();let wait=0;
+  try{
+    const R=await fetch(`https://script.google.com/macros/s/${dep}/exec`,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({k,ops}),signal:AbortSignal.timeout?.(45000)}),d=await R.json();
+    for(const x of d.res||[])done(ops.find(o=>o.id===x.id),x);
+    if(!d.ok){trouble=d.key?'Khóa sai, xin link mới':d.err||'Trang tính báo lỗi';wait=d.key?120000:8000}else{trouble='';tries=0;wait=1}
+  }catch{trouble=navigator.onLine===false?'Mất mạng':'Chưa gửi được';wait=Math.min(60000,4000*2**tries++)}
+  sending=new Set();save();draw();if(S.q.length)timer=setTimeout(send,wait);
+}
+function done(o,x){
+  if(!o)return;S.q=S.q.filter(q=>q.id!==o.id);
+  if(o.act!=='add'||o.back)return;
+  const r=S.rows.find(r=>r.id===o.id),later=S.q.find(q=>q.ref===o.id&&q.back);
+  if(later){ // người quét đã bấm xóa trong lúc đang gửi
+    if(x.kind==='move'){later.act='add';later.mode=x.tu}else if(x.kind!=='new')S.q=S.q.filter(q=>q!==later);
+    return;
+  }
+  if(!r)return;r.st={new:'ok',move:'ok',dup:'dup',block:'block'}[x.kind]||'bad';if(x.kind==='move'&&x.tu)r.tu=x.tu;
+  if(r.st==='ok')return;
+  low();say('bad',r.st==='dup'?'Mã này đã có trên trang tính':'Trang tính chưa nhận mã này',r.code,r.st==='dup'?`Cột ${x.col}${x.at?', quét ngày '+new Date(x.at).toLocaleDateString('vi-VN'):''}`:x.msg);
+}
+addEventListener('online',()=>{tries=0;send()});addEventListener('pointerdown',()=>wake());
+
+for(const [k,n] of Object.entries(MODES)){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>{wake();endNote();S.mode=k;save();draw()};$('modes').append(b)}
+$('ntok').onclick=endNote;$('nt').onkeydown=e=>{if(e.key==='Enter')endNote()};
+$('undo').onclick=undo;
+$('f').onsubmit=e=>{e.preventDefault();wake();endNote();const c=clean($('man').value);if(!c)return;add(c);$('man').value='';$('man').blur()};
+
+// Đọc mã vạch
+const Z=window.ZXingWASM;
+const ready=Z?Z.prepareZXingModule({overrides:{locateFile:(p,d)=>p.endsWith('.wasm')?'zxing_reader.wasm':d+p},fireImmediately:true}):Promise.reject(new Error('thiếu bộ đọc'));
+ready.catch(()=>{});
+const v=$('v'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+let stream,run=0,seen='',seenAt=0,cand='',candN=0,candAt=0,odd='';
+// Trong khung có nhiều mã thì lấy mã vận đơn; phải đọc giống nhau hai lần mới nhận.
+function take(texts){
+  const now=performance.now(),T=texts.map(clean).map(t=>t.replace(/^(8[4-6]\d{10})-\d{1,3}$/,'$1'));
+  const c=T.find(t=>SHIP.test(t))||T.find(t=>ORDER.test(t));
+  if(!c){const o=T.find(t=>/^[A-Z0-9-]{6,30}$/.test(t));if(o&&o!==odd&&now-seenAt>2500){odd=o;say('ask','Mã lạ, chưa ghi',o,'Đúng là mã đơn thì gõ tay ở dưới.')}return}
+  // Kiện vừa quét còn nằm trong khung (kể cả mã khác trên cùng tem): chờ nó ra khỏi khung mới nhận tiếp.
+  if(seen&&(c===seen?now-seenAt<3000:now-seenAt<1500&&!(SHIP.test(c)&&SHIP.test(seen)))){seenAt=now;return}
+  if(c===cand&&now-candAt<900)candN++;else{cand=c;candN=1}candAt=now;
+  if(candN<2)return;
+  candN=0;cand='';seen=c;seenAt=now;odd='';add(c);
+}
+async function loop(id){
+  if(id!==run)return;
+  if(!paused&&v.videoWidth&&v.readyState>1){
+    const W=v.videoWidth,H=v.videoHeight,bw=v.clientWidth,bh=v.clientHeight,k=Math.max(bw/W,bh/H);
+    const q=Math.min(bw,bh)*.96/k,sw=Math.min(W,q),sh=Math.min(H,q),z=Math.min(1,1080/sw);
+    cv.width=Math.round(sw*z);cv.height=Math.round(sh*z);cx.drawImage(v,(W-sw)/2,(H-sh)/2,sw,sh,0,0,cv.width,cv.height);
+    try{const R=await Z.readBarcodes(cx.getImageData(0,0,cv.width,cv.height),{formats:['Code128','Code39','QRCode'],tryHarder:true,tryInvert:false,maxNumberOfSymbols:6});if(id===run&&!paused)take(R.filter(r=>r.isValid).map(r=>r.text))}catch(e){console.error(e)}
+  }
+  setTimeout(()=>loop(id),40);
+}
+const stop=()=>{run++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;$('aim').hidden=$('tools').hidden=true;$('start').hidden=false};
+async function start(){
+  wake();$('on').disabled=true;$('msg').textContent='Đang mở camera…';
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error(),{name:'NotAllowedError'});
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    v.srcObject=stream;await v.play();$('msg').textContent='Đang tải bộ đọc mã…';await ready;
+    const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities?.()||{};
+    $('zoom').hidden=!(cap.zoom&&cap.zoom.max>=2);$('torch').hidden=!cap.torch;$('zoom').textContent='Phóng 2x';$('torch').textContent='Đèn';
+    let z=1,t=false;
+    $('zoom').onclick=async()=>{const n=z===1?2:1;try{await tr.applyConstraints({advanced:[{zoom:n}]});z=n;$('zoom').textContent=n===1?'Phóng 2x':'Về 1x'}catch{}};
+    $('torch').onclick=async()=>{try{await tr.applyConstraints({advanced:[{torch:!t}]});t=!t;$('torch').textContent=t?'Tắt đèn':'Đèn'}catch{}};
+    tr.onended=()=>{stop();$('msg').textContent='Camera đã tắt. Bấm để bật lại.'};
+    S.cam=true;save();$('start').hidden=true;$('aim').hidden=$('tools').hidden=false;loop(++run);
+    try{await navigator.wakeLock?.request('screen')}catch{}
+  }catch(e){
+    stop();
+    $('msg').textContent=e.name==='NotAllowedError'?'Chưa được phép dùng camera. Bấm Bật camera rồi chọn Cho phép. Vẫn không được thì vào Cài đặt, Safari, Camera, chọn Cho phép.':e.name==='NotFoundError'?'Máy này không có camera.':`Không mở được (${e.name}: ${e.message}). Chụp màn hình gửi lại giúp em.`;
+  }
+  $('on').disabled=false;
+}
+$('on').onclick=start;
+let back=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){back=!!stream;if(stream)stop()}else{tries=0;send();if(back){back=false;start()}}});
+draw();save();send();
+if(!S.link){$('msg').textContent='App chưa nối trang tính. Mở lại bằng link cài đặt anh Thành gửi.';$('on').hidden=true}else if(S.cam)start();
+}
+</script>
+</body>
+</html>

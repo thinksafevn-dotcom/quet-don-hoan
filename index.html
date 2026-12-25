@@ -6,7 +6,6 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quét đơn hoàn">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15181a);--ink:light-dark(#14181a,#f3f5f5);--mut:light-dark(#566065,#a9b3b7);--line:light-dark(#d9dfe1,#343b3f);--m:#0b7a3b}
@@ -218,7 +217,7 @@ async function start(){
     let z=1,t=false;
     $('zoom').onclick=async()=>{const n=z===1?2:1;try{await tr.applyConstraints({advanced:[{zoom:n}]});z=n;$('zoom').textContent=n===1?'Phóng 2x':'Về 1x'}catch{}};
     $('torch').onclick=async()=>{try{await tr.applyConstraints({advanced:[{torch:!t}]});t=!t;$('torch').textContent=t?'Tắt đèn':'Đèn'}catch{}};
-    tr.onended=()=>{stop();$('msg').textContent='Camera đã tắt. Bấm để bật lại.'};
+    tr.onended=()=>{if(document.hidden){back=true;stream=null;run++;return}stop();$('msg').textContent='Camera đã tắt. Bấm để bật lại.'};
     S.cam=true;save();$('start').hidden=true;$('aim').hidden=$('tools').hidden=false;loop(++run);
     try{await navigator.wakeLock?.request('screen')}catch{}
   }catch(e){
@@ -228,7 +227,18 @@ async function start(){
   $('on').disabled=false;
 }
 $('on').onclick=start;
-let back=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){back=!!stream;if(stream)stop()}else{tries=0;send();if(back){back=false;start()}}});
+// iPhone hỏi quyền camera mỗi lần xin mới (WebKit 215884, 327237), nên rời app không tắt camera: iOS tự ngưng hình rồi tự mở lại.
+// Quay lại mà camera đã bị ngắt hoặc 3 giây không có hình mới thì mới xin lại.
+let back=false;document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden){back=!!stream;return}
+  tries=0;send();if(!back)return;back=false;
+  if(stream?.getVideoTracks()[0]?.readyState==='live'){
+    const t=v.currentTime,cu=stream;v.play().catch(()=>{});await new Promise(z=>setTimeout(z,3000));
+    if(document.hidden){back=!!stream;return}
+    if(stream!==cu||v.currentTime!==t){try{await navigator.wakeLock?.request('screen')}catch{}return}
+  }
+  if(stream)stop();start();
+});
 draw();save();send();
 if(!S.link){$('msg').textContent='App chưa nối trang tính. Mở lại bằng link cài đặt anh Thành gửi.';$('on').hidden=true}else if(S.cam)start();
 }

@@ -90,11 +90,12 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 // Tiếng báo: một tiếng cao là đã ghi, hai tiếng trầm là trùng hoặc lỗi. Mỗi tiếng gồm các đoạn [tần số, bắt đầu, dài] tính bằng giây.
 // iPhone gạt im lặng sẽ tắt tiếng Web Audio nhưng không tắt thẻ audio (WebKit 237322), nên phát bằng thẻ audio trước; bị chặn mới dùng Web Audio.
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-const TIENG={ok:[[1600,.03,.2]],low:[[440,.03,.18],[440,.3,.34]]},HZ=22050;
+const TIENG={ok:[[1500,.03,.12]],low:[[220,.03,.16],[220,.27,.22]]},HZ=44100,TO=.27;
 const wav=P=>{
-  const n=Math.ceil((Math.max(...P.map(p=>p[1]+p[2]))+.05)*HZ),b=new Uint8Array(44+n).fill(128),d=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<4;i++)b[o+i]=t.charCodeAt(i)};
-  w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,HZ,true);d.setUint32(28,HZ,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
-  for(const [hz,at,len] of P)for(let i=0;i<len*HZ;i++)b[44+Math.floor(at*HZ)+i]=Math.floor(2*hz*i/HZ)%2?18:238;
+  const n=Math.ceil((Math.max(...P.map(p=>p[1]+p[2]))+.05)*HZ),b=new Uint8Array(44+2*n),d=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<4;i++)b[o+i]=t.charCodeAt(i)};
+  w(0,'RIFF');d.setUint32(4,36+2*n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,HZ,true);d.setUint32(28,2*HZ,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,2*n,true);
+  // Cộng các họa âm lẻ như bộ tạo sóng vuông của Web Audio, để tiếng giống hệt bản đầu anh Thành đã chọn; đừng đổi tần số, độ dài, độ to.
+  for(const [hz,at,len] of P)for(let i=0;i<len*HZ;i++){let y=0;for(let k=1;k*hz<HZ/2;k+=2)y+=Math.sin(2*Math.PI*k*hz*i/HZ)/k;d.setInt16(44+2*(Math.round(at*HZ)+i),y*TO*32767,true)}
   let t='';for(const x of b)t+=String.fromCharCode(x);const a=new Audio('data:audio/wav;base64,'+btoa(t));a.preload='auto';return a;
 };
 const LOA=Object.fromEntries(Object.entries(TIENG).map(([k,P])=>[k,wav(P)]));
@@ -106,7 +107,7 @@ const keu=k=>{
   return a.play().then(()=>loa(true)).catch(e=>{
     if(e.name==='AbortError')return; // vừa có tiếng khác chen vào
     wake();if(ac?.state!=='running')return loa(false);
-    for(const [hz,at,len] of TIENG[k]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='square';o.frequency.value=hz;g.gain.value=.7;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
+    for(const [hz,at,len] of TIENG[k]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='square';o.frequency.value=hz;g.gain.value=.25;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
     loa(true);
   });
 };

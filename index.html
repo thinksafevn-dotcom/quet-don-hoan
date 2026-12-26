@@ -30,6 +30,8 @@ video{width:100%;height:100%;object-fit:cover;display:block}
 #start button{background:#fff;color:#111;font-size:19px;min-height:60px;padding:10px 28px;border:0}
 #start p{margin:0;max-width:34ch}
 .row>#tools{display:flex;gap:8px;flex:0 1 auto}
+#dem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px;border-bottom:1px solid var(--line);font-weight:600}#dem b{font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums;margin:0 4px;vertical-align:-3px;color:light-dark(#0b7a3b,#5fd08f)}#dem button{min-height:44px;font-size:14px}
+#modes small{display:block;font-weight:400;font-size:14px}
 #last{padding:14px 16px;border-bottom:1px solid var(--line);min-height:104px}
 #last b{display:block;font-size:clamp(21px,6.6vw,30px);line-height:1.15;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #last p{margin:0 0 2px;font-weight:600}#last.ok p{color:light-dark(#0b7a3b,#5fd08f)}#last.bad{background:#c4201d;color:#fff}#last.ask{background:light-dark(#fff1d6,#4a3208)}
@@ -57,6 +59,7 @@ details{border:1px solid var(--line);border-radius:12px;margin-top:12px}summary{
   <div id="aim" hidden></div><div id="flash"></div>
   <div id="start"><button id="on">Bật camera</button><p id="msg">Bấm rồi chọn Cho phép. Đưa mã QR hoặc mã vạch vào ô vuông, quét xong đưa kiện tiếp theo vào luôn.</p></div>
 </div>
+<div id="dem"><span>Vừa quét <b id="demN" role="status">0</b> đơn</span><button id="demR">Đếm lại từ 0</button></div>
 <section id="last" aria-live="assertive"><p>Chưa quét mã nào</p><span class="mut" id="sub">Chọn tình trạng ở trên rồi quét.</span></section>
 <div class="pad">
   <div class="row"><button id="undo" disabled>Xóa mã vừa quét</button><button id="snd">Thử tiếng</button><div id="tools" hidden><button id="zoom" hidden>Phóng 2x</button><button id="torch" hidden>Đèn</button></div></div>
@@ -120,7 +123,10 @@ const say=(cls,head,code,sub)=>{const L=$('last');L.className=cls;L.replaceChild
 function draw(){
   document.body.dataset.mode=S.mode;
   for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.k===S.mode);
-  const R=S.rows.filter(r=>r.day===today());
+  // Chỉ đếm mã đã nhận: mã trùng, mã trang tính từ chối thì không tính. Bấm "Đếm lại từ 0" chỉ đặt lại số đếm, không xóa mã.
+  const R=S.rows.filter(r=>r.day===today()&&['wait','ok'].includes(r.st));
+  $('demN').textContent=R.filter(r=>r.at>=(S.dem||0)).length;
+  for(const b of $('modes').children)b.lastChild.textContent=`Hôm nay ${R.filter(r=>r.mode===b.dataset.k).length}`;
   $('tot').textContent=`Hôm nay: ${R.length} mã`;
   $('sum').textContent=Object.entries(MODES).map(([k,n])=>`${n} ${R.filter(r=>r.mode===k).length}`).join(', ');
   $('undo').disabled=!S.rows.length;net();if(T)veThieu();
@@ -192,8 +198,8 @@ async function taiThieu(){
 $('thieu').ontoggle=()=>{veThieu();if($('thieu').open)taiThieu()};
 addEventListener('online',()=>{tries=0;send()});addEventListener('click',wake);
 
-for(const [k,n] of Object.entries(MODES)){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>{wake();S.mode=k;save();draw()};$('modes').append(b)}
-$('undo').onclick=undo;
+for(const [k,n] of Object.entries(MODES)){const b=document.createElement('button');b.dataset.k=k;b.append(n,document.createElement('small'));b.onclick=()=>{wake();S.mode=k;save();draw()};$('modes').append(b)}
+$('undo').onclick=undo;$('demR').onclick=()=>{S.dem=Date.now();save();draw()};
 $('snd').onclick=()=>{wake();keu('ok');setTimeout(()=>keu('low'),900)};
 $('f').onsubmit=e=>{e.preventDefault();wake();const c=clean($('man').value);if(!c)return;add(c);$('man').value='';$('man').blur()};
 

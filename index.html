@@ -10,7 +10,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15181a);--ink:light-dark(#14181a,#f3f5f5);--mut:light-dark(#566065,#a9b3b7);--line:light-dark(#d9dfe1,#343b3f);--m:#0b7a3b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-[data-mode=full]{--m:#0b7a3b}[data-mode=part]{--m:#a85400}[data-mode=dispute]{--m:#1d5fbf}
+[data-mode=full]{--m:#0b7a3b}[data-mode=dispute]{--m:#1d5fbf}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 main{max-width:560px;margin:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
@@ -19,8 +19,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffb000;outline-offse
 input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
 header{background:var(--m);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 12px}
 h1{font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}h1 span{font-weight:400;font-size:14px}
-#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#modes button{min-height:58px;border:2px solid #ffffff80;color:#fff;padding:4px;line-height:1.2}
+#modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#modes button{min-height:58px;font-size:18px;border:2px solid #ffffff80;color:#fff;padding:4px;line-height:1.2}
 #modes button[aria-pressed=true]{background:#fff;color:var(--m);border-color:#fff}
 #cam{position:relative;background:#000;width:100%;aspect-ratio:1;max-height:62svh;overflow:hidden;color:#fff}
 video{width:100%;height:100%;object-fit:cover;display:block}
@@ -34,11 +34,15 @@ video{width:100%;height:100%;object-fit:cover;display:block}
 #last b{display:block;font-size:clamp(21px,6.6vw,30px);line-height:1.15;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #last p{margin:0 0 2px;font-weight:600}#last.ok p{color:light-dark(#0b7a3b,#5fd08f)}#last.bad{background:#c4201d;color:#fff}#last.ask{background:light-dark(#fff1d6,#4a3208)}
 .pad{padding:12px 16px}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}.row input{flex:1 1 180px}
-#note{border-bottom:1px solid var(--line)}label{display:block;font-weight:600;margin-bottom:6px}
+label{display:block;font-weight:600;margin-bottom:6px}
 .go{background:var(--m);color:#fff;border-color:var(--m)}
 h2{font-size:17px;margin:14px 0 4px}ul{list-style:none;margin:0;padding:0}
 li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 li strong{overflow-wrap:anywhere}li span{color:var(--mut);font-size:14px;text-align:right;flex:none;max-width:45%}
+details{border:1px solid var(--line);border-radius:12px;margin-top:12px}summary{min-height:48px;padding:12px 14px;font-weight:600;cursor:pointer}
+#thM{margin:0;padding:0 14px 10px}#thL{max-height:60svh;overflow:auto;padding:0 14px;-webkit-overflow-scrolling:touch}
+#thL h3{font-size:15px;margin:0;padding:8px 0;position:sticky;top:0;background:var(--bg)}#thL h3.gap{color:light-dark(#b3261e,#ff9a93)}
+#thL li{display:block}#thL li span{display:block;max-width:none;text-align:left}
 .mut{color:var(--mut);font-size:14px;margin:6px 0}[hidden]{display:none!important}
 </style>
 </head>
@@ -54,12 +58,12 @@ li strong{overflow-wrap:anywhere}li span{color:var(--mut);font-size:14px;text-al
   <div id="start"><button id="on">Bật camera</button><p id="msg">Bấm rồi chọn Cho phép. Đưa mã QR hoặc mã vạch vào ô vuông, quét xong đưa kiện tiếp theo vào luôn.</p></div>
 </div>
 <section id="last" aria-live="assertive"><p>Chưa quét mã nào</p><span class="mut" id="sub">Chọn tình trạng ở trên rồi quét.</span></section>
-<section id="note" class="pad" hidden>
-  <label for="nt">Số thực nhận</label>
-  <div class="row"><input id="nt" autocomplete="off" autocapitalize="characters" placeholder="Ví dụ: MÃ HÀNG x1"><button id="ntok" class="go">Lưu, quét tiếp</button></div>
-</section>
 <div class="pad">
   <div class="row"><button id="undo" disabled>Xóa mã vừa quét</button><button id="snd">Thử tiếng</button><div id="tools" hidden><button id="zoom" hidden>Phóng 2x</button><button id="torch" hidden>Đèn</button></div></div>
+  <details id="thieu"><summary><span id="thN">Đơn còn thiếu</span></summary>
+    <p class="mut" id="thM">Đang tải…</p>
+    <div id="thL"></div>
+  </details>
   <h2><label for="man">Gõ mã tay</label></h2>
   <form id="f" class="row"><input id="man" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Mã vận đơn hoặc mã đơn"><button class="go">Ghi mã</button></form>
   <h2 id="tot">Hôm nay: 0 mã</h2>
@@ -71,7 +75,7 @@ li strong{overflow-wrap:anywhere}li span{color:var(--mut);font-size:14px;text-al
 <script>
 {
 const $=i=>document.getElementById(i),KEY='quet_don_hoan';
-const MODES={full:'Nhận đủ',part:'Thiếu, tráo',dispute:'Chờ khiếu nại'};
+const MODES={full:'Nhận đủ',dispute:'Khiếu nại'},ten=k=>MODES[k]||'Thiếu, tráo'; // 'part' là ô cũ, chỉ còn trong danh sách đã quét trên máy
 // Dạng mã lấy từ các mã kho đã quét trên trang tính. Mã vận đơn đứng trước mã đơn, để một tem có cả hai chỉ ghi một mã.
 const SHIP=/^(SPXVN\w{10,14}|(SHOPEE)?VTPVN\d{8,16}|VNGH\d{8,14}|JNTMP\d{8,14}VNA|8[4-6]\d{10}|GR[A-Z0-9]{6})$/,ORDER=/^(5\d{17}|2\d{5}[0-9A-Z]{8})$/;
 const clean=t=>String(t||'').replace(/[\s\u200b-\u200f\ufeff]+/g,'').toUpperCase();
@@ -119,26 +123,23 @@ function draw(){
   const R=S.rows.filter(r=>r.day===today());
   $('tot').textContent=`Hôm nay: ${R.length} mã`;
   $('sum').textContent=Object.entries(MODES).map(([k,n])=>`${n} ${R.filter(r=>r.mode===k).length}`).join(', ');
-  $('undo').disabled=!S.rows.length;net();
-  $('list').replaceChildren(...S.rows.slice(0,100).map(r=>{const li=document.createElement('li'),a=document.createElement('strong'),b=document.createElement('span');a.textContent=r.code;b.textContent=`${MODES[r.mode]}${r.note?', '+r.note:''}, ${hm(r.at)}${ST[r.st]||''}`;if(r.st==='block'||r.st==='bad')b.style.color='light-dark(#b3261e,#ff9a93)';li.append(a,b);return li}));
+  $('undo').disabled=!S.rows.length;net();if(T)veThieu();
+  $('list').replaceChildren(...S.rows.slice(0,100).map(r=>{const li=document.createElement('li'),a=document.createElement('strong'),b=document.createElement('span');a.textContent=r.code;b.textContent=`${ten(r.mode)}${r.note?', '+r.note:''}, ${hm(r.at)}${ST[r.st]||''}`;if(r.st==='block'||r.st==='bad')b.style.color='light-dark(#b3261e,#ff9a93)';li.append(a,b);return li}));
 }
-let paused=false;
 const ST={wait:', chờ gửi',dup:', đã có từ trước',block:', chưa đổi được',bad:', bị từ chối'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const low=()=>{keu('low');flash('#e5231f')};
 function add(code){
   const i=S.rows.findIndex(r=>r.code===code),old=S.rows[i];
-  if(old&&old.mode===S.mode){low();say('bad','Mã trùng, không ghi thêm',code,`Đã quét ${old.day===today()?'lúc':'ngày '+new Date(old.at).toLocaleDateString('vi-VN')+' lúc'} ${hm(old.at)}, ${MODES[old.mode]}`);return}
+  if(old&&old.mode===S.mode){low();say('bad','Mã trùng, không ghi thêm',code,`Đã quét ${old.day===today()?'lúc':'ngày '+new Date(old.at).toLocaleDateString('vi-VN')+' lúc'} ${hm(old.at)}, ${ten(old.mode)}`);return}
   if(old)S.rows.splice(i,1);
   const r={id:uid(),code,mode:S.mode,at:Date.now(),day:today(),note:'',st:'wait',tu:old?old.mode:''};
   S.rows.unshift(r);S.q.push({id:r.id,act:'add',code,mode:r.mode,at:r.at});save();draw();
   keu('ok');flash('#19c463');say('ok',old?`Đã đổi sang: ${MODES[S.mode]}`:`Đã quét: ${MODES[S.mode]}`,code);
-  if(S.mode==='part'){paused=true;$('note').hidden=false;$('nt').value='';$('last').className='ask'}
   send();
 }
-const endNote=()=>{const t=$('nt').value.trim(),r=S.rows[0];if(!$('note').hidden&&r&&t){r.note=t;S.q.push({id:uid(),act:'note',code:r.code,mode:r.mode,note:t,at:Date.now(),ref:r.id});save();draw();send()}$('note').hidden=true;if(paused)seenAt=performance.now();paused=false;if(document.activeElement===$('nt'))$('nt').blur()};
 function undo(){
-  $('note').hidden=true;paused=false;const r=S.rows.shift();if(!r)return;
+  const r=S.rows.shift();if(!r)return;
   const i=S.q.findIndex(o=>o.id===r.id&&!sending.has(o.id));
   S.q=S.q.filter(o=>o.ref!==r.id||sending.has(o.id));
   if(i>=0&&!r.tu)S.q=S.q.filter(o=>o.id!==r.id);                        // chưa gửi: bỏ luôn
@@ -170,13 +171,31 @@ function done(o,x){
   if(r.st==='ok')return;
   low();say('bad',r.st==='dup'?'Mã này đã có trên trang tính':'Trang tính chưa nhận mã này',r.code,r.st==='dup'?`Cột ${x.col}${x.at?', quét ngày '+new Date(x.at).toLocaleDateString('vi-VN'):''}`:x.msg);
 }
+// Đơn còn thiếu: đơn hoàn, đơn hủy đã có trên eShop mà trang tính kho chưa có mã nào. Danh sách do plugin Vận hành eShop đưa lên, trang tính tự trừ mã đã quét.
+let T=null,thGio=0,thDoi=0;const HAN=7;
+function veThieu(loi){
+  const L=$('thL'),M=$('thM');if(!T){$('thN').textContent='Đơn còn thiếu';M.textContent=loi||'Đang tải…';return}
+  const co=new Set(S.rows.filter(r=>r.st!=='bad').map(r=>r.code)),n=d=>Math.max(0,Math.round((Date.parse(today())-Date.parse(d))/864e5))||0;
+  const R=T.rows.filter(x=>!x.ma.some(m=>co.has(m))).map(x=>({...x,n:n(x.ngay)})).sort((a,b)=>b.n-a.n),A=R.filter(x=>x.n>HAN),B=R.filter(x=>x.n<=HAN);
+  $('thN').textContent=!T.at?'Đơn còn thiếu':`Đơn còn thiếu: ${R.length} đơn`+(A.length?`, ${A.length} đơn quá ${HAN} ngày`:'');
+  M.textContent=!T.at?'Chưa có danh sách. Plugin Vận hành eShop quét xong sẽ đưa lên.':`eShop đọc lúc ${new Date(T.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}.${T.bad.length?' Đọc chưa đủ: '+T.bad.join(', ')+'.':''}${loi?' '+loi:''}`;
+  if(!$('thieu').open)return;
+  L.replaceChildren(...[[`Quá ${HAN} ngày chưa về, tìm trong kho (${A.length})`,A,'gap'],[`Trong ${HAN} ngày, có thể đang về (${B.length})`,B,'']].filter(g=>g[1].length).flatMap(([t,l,c])=>{
+    const h=document.createElement('h3'),u=document.createElement('ul');h.textContent=t;h.className=c;
+    u.append(...l.map(x=>{const li=document.createElement('li'),a=document.createElement('strong'),b=document.createElement('span'),d=document.createElement('span');a.textContent=x.ma[0];b.textContent=[x.san,x.n?`${x.n} ngày`:'hôm nay',x.ma.length>1&&'mã khác: '+x.ma.slice(1).join(', ')].filter(Boolean).join(', ');d.textContent=x.hang;li.append(a,b,d);return li}));return[h,u]}));
+}
+async function taiThieu(){
+  if(!S.link||thDoi||Date.now()-thGio<20000)return veThieu();thDoi=1;const [dep,k]=S.link.split('.');let loi='';
+  try{const R=await fetch(`https://script.google.com/macros/s/${dep}/exec`,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({k,xem:'thieu'}),signal:AbortSignal.timeout?.(30000)}),d=await R.json();if(d.ok&&d.rows){T=d;thGio=Date.now()}else loi=d.err||'Trang tính báo lỗi'}catch{loi='Chưa tải được, đóng ô rồi mở lại.'}
+  thDoi=0;veThieu(loi);
+}
+$('thieu').ontoggle=()=>{veThieu();if($('thieu').open)taiThieu()};
 addEventListener('online',()=>{tries=0;send()});addEventListener('click',wake);
 
-for(const [k,n] of Object.entries(MODES)){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>{wake();endNote();S.mode=k;save();draw()};$('modes').append(b)}
-$('ntok').onclick=endNote;$('nt').onkeydown=e=>{if(e.key==='Enter')endNote()};
+for(const [k,n] of Object.entries(MODES)){const b=document.createElement('button');b.dataset.k=k;b.textContent=n;b.onclick=()=>{wake();S.mode=k;save();draw()};$('modes').append(b)}
 $('undo').onclick=undo;
 $('snd').onclick=()=>{wake();keu('ok');setTimeout(()=>keu('low'),900)};
-$('f').onsubmit=e=>{e.preventDefault();wake();endNote();const c=clean($('man').value);if(!c)return;add(c);$('man').value='';$('man').blur()};
+$('f').onsubmit=e=>{e.preventDefault();wake();const c=clean($('man').value);if(!c)return;add(c);$('man').value='';$('man').blur()};
 
 // Đọc mã vạch
 const Z=window.ZXingWASM;
@@ -197,11 +216,11 @@ function take(texts){
 }
 async function loop(id){
   if(id!==run)return;
-  if(!paused&&v.videoWidth&&v.readyState>1){
+  if(v.videoWidth&&v.readyState>1){
     const W=v.videoWidth,H=v.videoHeight,bw=v.clientWidth,bh=v.clientHeight,k=Math.max(bw/W,bh/H);
     const q=Math.min(bw,bh)*.96/k,sw=Math.min(W,q),sh=Math.min(H,q),z=Math.min(1,1080/sw);
     cv.width=Math.round(sw*z);cv.height=Math.round(sh*z);cx.drawImage(v,(W-sw)/2,(H-sh)/2,sw,sh,0,0,cv.width,cv.height);
-    try{const R=await Z.readBarcodes(cx.getImageData(0,0,cv.width,cv.height),{formats:['Code128','Code39','QRCode'],tryHarder:true,tryInvert:false,maxNumberOfSymbols:6});if(id===run&&!paused)take(R.filter(r=>r.isValid).map(r=>r.text))}catch(e){console.error(e)}
+    try{const R=await Z.readBarcodes(cx.getImageData(0,0,cv.width,cv.height),{formats:['Code128','Code39','QRCode'],tryHarder:true,tryInvert:false,maxNumberOfSymbols:6});if(id===run)take(R.filter(r=>r.isValid).map(r=>r.text))}catch(e){console.error(e)}
   }
   setTimeout(()=>loop(id),40);
 }
@@ -231,7 +250,7 @@ $('on').onclick=start;
 // Quay lại mà camera đã bị ngắt hoặc 3 giây không có hình mới thì mới xin lại.
 let back=false;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){back=!!stream;return}
-  tries=0;send();if(!back)return;back=false;
+  tries=0;send();taiThieu();if(!back)return;back=false;
   if(stream?.getVideoTracks()[0]?.readyState==='live'){
     const t=v.currentTime,cu=stream;v.play().catch(()=>{});await new Promise(z=>setTimeout(z,3000));
     if(document.hidden){back=!!stream;return}
@@ -239,7 +258,7 @@ let back=false;document.addEventListener('visibilitychange',async()=>{
   }
   if(stream)stop();start();
 });
-draw();save();send();
+draw();save();send();taiThieu();
 if(!S.link){$('msg').textContent='App chưa nối trang tính. Mở lại bằng link cài đặt anh Thành gửi.';$('on').hidden=true}else if(S.cam)start();
 }
 </script>

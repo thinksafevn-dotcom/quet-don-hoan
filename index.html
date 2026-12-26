@@ -62,7 +62,7 @@ details{border:1px solid var(--line);border-radius:12px;margin-top:12px}summary{
 <div id="dem"><span>Vừa quét <b id="demN" role="status">0</b> đơn</span><button id="demR">Đếm lại từ 0</button></div>
 <section id="last" aria-live="assertive"><p>Chưa quét mã nào</p><span class="mut" id="sub">Chọn tình trạng ở trên rồi quét.</span></section>
 <div class="pad">
-  <div class="row"><button id="undo" disabled>Xóa mã vừa quét</button><button id="snd">Thử tiếng</button><div id="tools" hidden><button id="zoom" hidden>Phóng 2x</button><button id="torch" hidden>Đèn</button></div></div>
+  <div class="row"><button id="undo" disabled>Xóa mã vừa quét</button><div id="tools" hidden><button id="zoom" hidden>Phóng 2x</button><button id="torch" hidden>Đèn</button></div></div>
   <details id="thieu"><summary><span id="thN">Đơn còn thiếu</span></summary>
     <p class="mut" id="thM">Đang tải…</p>
     <div id="thL"></div>
@@ -107,14 +107,14 @@ const wav=P=>{
 const LOA=Object.fromEntries(Object.entries(TIENG).map(([k,P])=>[k,wav(P)]));
 let ac;
 const wake=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}};
-const loa=ok=>{$('snd').textContent=ok?'Thử tiếng':'Chạm để bật tiếng';$('snd').classList.toggle('go',!ok)};
+// Tiếng luôn bật, không có nút (anh Thành chốt 26/12). Trình duyệt chỉ cho kêu khi camera đang mở hoặc đã có một lần chạm, nên lần chạm đầu tiên ở bất cứ đâu thì mở sẵn hai tiếng, không nghe thấy gì.
+const moLoa=()=>{wake();for(const a of Object.values(LOA))if(!a.mo&&a.paused){a.muted=true;a.play().then(()=>{a.mo=1;if(a.muted){a.pause();a.muted=false}}).catch(()=>{a.muted=false})}};
 const keu=k=>{
-  const a=LOA[k];for(const x of Object.values(LOA))if(x!==a)x.pause();a.currentTime=0;
-  return a.play().then(()=>loa(true)).catch(e=>{
+  const a=LOA[k];for(const x of Object.values(LOA))if(x!==a)x.pause();a.muted=false;a.currentTime=0;
+  return a.play().then(()=>{a.mo=1}).catch(e=>{
     if(e.name==='AbortError')return; // vừa có tiếng khác chen vào
-    wake();if(ac?.state!=='running')return loa(false);
+    wake();if(ac?.state!=='running')return;
     for(const [hz,at,len] of TIENG[k]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='square';o.frequency.value=hz;g.gain.value=.25;o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}
-    loa(true);
   });
 };
 const flash=c=>{$('flash').style.background=c;$('flash').animate([{opacity:.75},{opacity:0}],{duration:450})};
@@ -196,11 +196,10 @@ async function taiThieu(){
   thDoi=0;veThieu(loi);
 }
 $('thieu').ontoggle=()=>{veThieu();if($('thieu').open)taiThieu()};
-addEventListener('online',()=>{tries=0;send()});addEventListener('click',wake);
+addEventListener('online',()=>{tries=0;send()});for(const t of ['touchend','click'])addEventListener(t,moLoa);
 
 for(const [k,n] of Object.entries(MODES)){const b=document.createElement('button');b.dataset.k=k;b.append(n,document.createElement('small'));b.onclick=()=>{wake();S.mode=k;save();draw()};$('modes').append(b)}
 $('undo').onclick=undo;$('demR').onclick=()=>{S.dem=Date.now();save();draw()};
-$('snd').onclick=()=>{wake();keu('ok');setTimeout(()=>keu('low'),900)};
 $('f').onsubmit=e=>{e.preventDefault();wake();const c=clean($('man').value);if(!c)return;add(c);$('man').value='';$('man').blur()};
 
 // Đọc mã vạch

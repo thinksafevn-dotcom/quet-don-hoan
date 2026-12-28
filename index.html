@@ -83,6 +83,9 @@ const MODES={full:'Nhận đủ',dispute:'Khiếu nại'},ten=k=>MODES[k]||'Thi�
 const SHIP=/^(SPXVN\w{10,14}|(SHOPEE)?VTPVN\d{8,16}|VNGH\d{8,14}|JNTMP\d{8,14}VNA|8[4-6]\d{10}|GR[A-Z0-9]{6})$/,ORDER=/^(5\d{17}|2\d{5}[0-9A-Z]{8})$/;
 const clean=t=>String(t||'').replace(/[\s\u200b-\u200f\ufeff]+/g,'').toUpperCase();
 const today=()=>new Date().toLocaleDateString('en-CA');
+const luc=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${z(d.getHours())}:${z(d.getMinutes())} ngày ${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`};
+// Mã trùng: báo giờ của lần quét đầu, lấy từ trang tính nếu máy này không phải máy quét đầu.
+const lucCu=t=>t?'Đã quét lúc '+luc(t):'Trang tính không ghi giờ quét';
 const hm=t=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 let S={mode:'full',rows:[],q:[],link:'',cam:false};
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.rows))S={...S,...x}}catch{}
@@ -137,7 +140,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const low=()=>{keu('low');flash('#e5231f')};
 function add(code){
   const i=S.rows.findIndex(r=>r.code===code),old=S.rows[i];
-  if(old&&old.mode===S.mode){low();say('bad','Mã trùng, không ghi thêm',code,`Đã quét ${old.day===today()?'lúc':'ngày '+new Date(old.at).toLocaleDateString('vi-VN')+' lúc'} ${hm(old.at)}, ${ten(old.mode)}`);return}
+  if(old&&old.mode===S.mode){low();say('bad','TRÙNG, mã đã quét rồi',code,`${old.st==='dup'?lucCu(old.truoc):lucCu(old.at)}, ô ${ten(old.mode)}`);return}
   if(old)S.rows.splice(i,1);
   const r={id:uid(),code,mode:S.mode,at:Date.now(),day:today(),note:'',st:'wait',tu:old?old.mode:''};
   S.rows.unshift(r);S.q.push({id:r.id,act:'add',code,mode:r.mode,at:r.at});save();draw();
@@ -173,9 +176,9 @@ function done(o,x){
     if(x.kind==='move'){later.act='add';later.mode=x.tu}else if(x.kind!=='new')S.q=S.q.filter(q=>q!==later);
     return;
   }
-  if(!r)return;r.st={new:'ok',move:'ok',dup:'dup',block:'block'}[x.kind]||'bad';if(x.kind==='move'&&x.tu)r.tu=x.tu;
+  if(!r)return;r.st={new:'ok',move:'ok',dup:'dup',block:'block'}[x.kind]||'bad';if(x.kind==='move'&&x.tu)r.tu=x.tu;if(r.st==='dup')r.truoc=x.at||0;
   if(r.st==='ok')return;
-  low();say('bad',r.st==='dup'?'Mã này đã có trên trang tính':'Trang tính chưa nhận mã này',r.code,r.st==='dup'?`Cột ${x.col}${x.at?', quét ngày '+new Date(x.at).toLocaleDateString('vi-VN'):''}`:x.msg);
+  low();say('bad',r.st==='dup'?'TRÙNG, mã đã quét rồi':'Trang tính chưa nhận mã này',r.code,r.st==='dup'?`${lucCu(x.at)}, cột ${x.col}`:x.msg);
 }
 // Đơn còn thiếu: đơn hoàn, đơn hủy đã có trên eShop mà trang tính kho chưa có mã nào. Danh sách do plugin Vận hành eShop đưa lên, trang tính tự trừ mã đã quét.
 let T=null,thGio=0,thDoi=0;const HAN=7;

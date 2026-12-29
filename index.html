@@ -96,10 +96,10 @@ if(LINK.test(h))S.link=h;
 S.rows=S.rows.slice(0,1500);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 
-// Tiếng báo: một tiếng cao là đã ghi, hai tiếng trầm là trùng hoặc lỗi. Mỗi tiếng gồm các đoạn [tần số, bắt đầu, dài] tính bằng giây.
+// Tiếng báo: một tiếng cao là đã ghi vào Nhận đủ; hai tiếng đi xuống là đã ghi vào Khiếu nại (anh Thành 29/12, để không nhầm ô); hai tiếng trầm là trùng hoặc lỗi. Mỗi tiếng gồm các đoạn [tần số, bắt đầu, dài] tính bằng giây.
 // iPhone gạt im lặng sẽ tắt tiếng Web Audio nhưng không tắt thẻ audio (WebKit 237322), nên phát bằng thẻ audio trước; bị chặn mới dùng Web Audio.
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-const TIENG={ok:[[1500,.03,.12]],low:[[220,.03,.16],[220,.27,.22]]},HZ=44100,TO=.27;
+const TIENG={ok:[[1500,.03,.12]],kn:[[988,.03,.11],[659,.18,.22]],low:[[220,.03,.16],[220,.27,.22]]},HZ=44100,TO=.27;
 const wav=P=>{
   const n=Math.ceil((Math.max(...P.map(p=>p[1]+p[2]))+.05)*HZ),b=new Uint8Array(44+2*n),d=new DataView(b.buffer),w=(o,t)=>{for(let i=0;i<4;i++)b[o+i]=t.charCodeAt(i)};
   w(0,'RIFF');d.setUint32(4,36+2*n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,HZ,true);d.setUint32(28,2*HZ,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,2*n,true);
@@ -110,7 +110,7 @@ const wav=P=>{
 const LOA=Object.fromEntries(Object.entries(TIENG).map(([k,P])=>[k,wav(P)]));
 let ac;
 const wake=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}};
-// Tiếng luôn bật, không có nút (anh Thành chốt 26/12). Trình duyệt chỉ cho kêu khi camera đang mở hoặc đã có một lần chạm, nên lần chạm đầu tiên ở bất cứ đâu thì mở sẵn hai tiếng, không nghe thấy gì.
+// Tiếng luôn bật, không có nút (anh Thành chốt 26/12). Trình duyệt chỉ cho kêu khi camera đang mở hoặc đã có một lần chạm, nên lần chạm đầu tiên ở bất cứ đâu thì mở sẵn các tiếng, không nghe thấy gì.
 const moLoa=()=>{wake();for(const a of Object.values(LOA))if(!a.mo&&a.paused){a.muted=true;a.play().then(()=>{a.mo=1;if(a.muted){a.pause();a.muted=false}}).catch(()=>{a.muted=false})}};
 const keu=k=>{
   const a=LOA[k];for(const x of Object.values(LOA))if(x!==a)x.pause();a.muted=false;a.currentTime=0;
@@ -144,7 +144,7 @@ function add(code){
   if(old)S.rows.splice(i,1);
   const r={id:uid(),code,mode:S.mode,at:Date.now(),day:today(),note:'',st:'wait',tu:old?old.mode:''};
   S.rows.unshift(r);S.q.push({id:r.id,act:'add',code,mode:r.mode,at:r.at});save();draw();
-  keu('ok');flash('#19c463');say('ok',old?`Đã đổi sang: ${MODES[S.mode]}`:`Đã quét: ${MODES[S.mode]}`,code);
+  const kn=S.mode==='dispute';keu(kn?'kn':'ok');flash(kn?'#2f7bff':'#19c463');say('ok',old?`Đã đổi sang: ${MODES[S.mode]}`:`Đã quét: ${MODES[S.mode]}`,code);
   send();
 }
 function undo(){

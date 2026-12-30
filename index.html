@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Biểu tượng mở app riêng, không mở thêm tab Chrome mỗi lần bấm (anh Thành 29/12). Đổi lại iPhone có thể hỏi quyền camera khi mở app lại từ đầu. Đừng thêm manifest: start_url sẽ làm mất link cài đặt sau dấu #. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quét đơn hoàn">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15181a);--ink:light-dark(#14181a,#f3f5f5);--mut:light-dark(#566065,#a9b3b7);--line:light-dark(#d9dfe1,#343b3f);--m:#0b7a3b}
@@ -93,6 +96,7 @@ if(!MODES[S.mode])S.mode='full';
 // Link cài đặt: #<mã triển khai Apps Script>.<khóa>. Để nguyên trên địa chỉ, vì biểu tượng ngoài màn hình chính lưu cả đoạn này.
 const LINK=/^[\w-]{20,}\.[\w-]{16,}$/,h=location.hash.slice(1);
 if(LINK.test(h))S.link=h;
+else if(LINK.test(S.link))try{history.replaceState(null,'','#'+S.link)}catch{} // mở thiếu link cài đặt thì điền lại, để thêm vào màn hình chính không bị mất
 S.rows=S.rows.slice(0,1500);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 
